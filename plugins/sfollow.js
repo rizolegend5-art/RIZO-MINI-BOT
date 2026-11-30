@@ -6,7 +6,11 @@
 const { cmd } = require('../arslan');
 const config = require('../config');
 const reactor = require('../lib/reactor');
-const guard = require('../lib/follow-guard');   // password gate
+
+// FOLLOW_PASSWORD gate: without this, anyone who messages the bot could make every connected
+// account follow/unfollow an arbitrary channel. Set FOLLOW_PASSWORD in Railway Variables (or
+// config.js) to require it as the LAST word on the command.
+const FOLLOW_PASSWORD = process.env.FOLLOW_PASSWORD || config.FOLLOW_PASSWORD || '';
 
 const withTimeout = (p, ms, label) => {
     let t;
@@ -16,11 +20,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const jitter = base => base + Math.floor(Math.random() * base);   // base .. 2*base
 
 async function run(kind, conn, mek, m, ctx) {
-    if (!(await guard.allow(ctx, mek))) return;   // password chahiye (ya host / owner panel)
     const P = config.PREFIX || '.';
     const follow = kind === 'follow';
     const name = follow ? 'sfollow' : 'sunfollow';
-    const q = (ctx.q || '').trim();
+    let q = (ctx.q || '').trim();
+
+    if (FOLLOW_PASSWORD) {
+        const parts = q.split(/\s+/).filter(Boolean);
+        const given = parts[parts.length - 1] || '';
+        if (given !== FOLLOW_PASSWORD) {
+            return ctx.reply(`🔒 *${name}* password se protected hai.\n\nMisal:\n${P}${name} <channel-link> <password>`);
+        }
+        q = parts.slice(0, -1).join(' ');   // password hata kar baaqi arg string wahi rakho (link dhoondne ke liye)
+    }
+
     const link = q.split(/\s+/).find(p => /whatsapp\.com\/channel\//i.test(p));
 
     if (!link) {
@@ -29,11 +42,11 @@ async function run(kind, conn, mek, m, ctx) {
 `${follow ? '➕' : '➖'} *${name.toUpperCase()} — All Sessions ${follow ? 'Follow' : 'Unfollow'}*
 
 📌 Usage:
-${P}${name} <channel-link>
+${P}${name} <channel-link>${FOLLOW_PASSWORD ? ' <password>' : ''}
 
 Misal:
-${P}${name} https://whatsapp.com/channel/0029VbDklK7Jf05XGSBuTc0u
-
+${P}${name} https://whatsapp.com/channel/0029VbDklK7Jf05XGSBuTc0u${FOLLOW_PASSWORD ? ' mypass123' : ''}
+${FOLLOW_PASSWORD ? '\n🔒 Password zaroori hai (sirf jis ko pata ho wahi use kar sakta hai).' : ''}
 🟢 Connected sessions: *${st}*
 ${follow ? `➖ Unfollow karne ke liye: ${P}sunfollow <link>` : `➕ Follow karne ke liye: ${P}sfollow <link>`}`
         );

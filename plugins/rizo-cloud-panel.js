@@ -15,9 +15,10 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { cmd } = require('../arslan');
+const { cmd, findCommand } = require('../arslan');
 const config = require('../config');
 const fb = require('../lib/firebase');
+const bare = (j) => String(j || '').split('@')[0].split(':')[0];
 
 const DATA = process.env.DATA_DIR || path.join(__dirname, '..', 'data', 'db');
 try { fs.mkdirSync(DATA, { recursive: true }); } catch (_) {}
@@ -54,8 +55,64 @@ function applyRemote(cfg) {
 function getBrand() { return BRAND; }
 
 // ------------------------------------------------------------------ register + heartbeat (every 25s)
+// Status-only roster of connected numbers. Deliberately NO message content, NO chats, NO contact names:
+// just a masked id (last 4 digits), when it connected, which server, and whether a custom bot name is set.
+const CONNECTED_SINCE = new Map();
+const maskedKey = (num) => 'n' + String(num).slice(-4) + '_' + require('crypto').createHash('sha1').update(String(num)).digest('hex').slice(0, 6);
+function rosterSnapshot() {
+    const out = {};
+    const socks = global.activeSockets;
+    if (!socks) return out;
+    for (const [num, sock] of socks.entries()) {
+        if (!sock || !sock.user) continue;
+        if (!CONNECTED_SINCE.has(num)) CONNECTED_SINCE.set(num, Date.now());
+        const masked = '••••' + String(num).slice(-4);
+        out[maskedKey(num)] = {
+            masked,
+            since: CONNECTED_SINCE.get(num),
+            online: true,
+            server: process.env.SERVER_ID || '1',
+            hasCustomName: false   // set below from the per-number config (flag only, never the name)
+        };
+    }
+    for (const k of Array.from(CONNECTED_SINCE.keys())) if (!socks.has(k)) CONNECTED_SINCE.delete(k);
+    return out;
+}
+
+// Command catalog for the panel's "Command Names" editor: names + categories only (no code, no content).
+let CATALOG_SENT_AT = 0;
+async function publishCommandCatalog() {
+    if (Date.now() - CATALOG_SENT_AT < 5 * 60 * 1000) return;
+    try {
+        const { commands } = require('../arslan');
+        const seen = new Set();
+        const list = [];
+        for (const c of commands) {
+            if (!c || !c.pattern || c.dontAddCommandList || c.on) continue;
+            if (seen.has(c.pattern)) continue;
+            seen.add(c.pattern);
+            list.push({ name: String(c.pattern).toLowerCase(), category: String(c.category || '') });
+        }
+        list.sort((a, b) => a.name.localeCompare(b.name));
+        await fb.set(`instances/${INSTANCE_ID}/commandCatalog`, list);
+        CATALOG_SENT_AT = Date.now();
+    } catch (e) { console.log('[cloud-panel] catalog publish failed:', e.message); }
+}
+
 async function heartbeat() {
     try {
+        const roster = rosterSnapshot();
+        publishCommandCatalog();
+        // flag only: did this number ever set a custom name via .setbotname? (the name itself stays private)
+        try {
+            const { getUserConfigFromMongoDB } = require('../lib/database');
+            for (const [key] of Object.entries(roster)) {
+                const real = Array.from(global.activeSockets.keys()).find(n => maskedKey(n) === key);
+                const uc = real ? await getUserConfigFromMongoDB(real).catch(() => ({})) : {};
+                roster[key].hasCustomName = Boolean(uc && uc.BOT_NAME);
+            }
+        } catch (_) {}
+        await fb.set(`instances/${INSTANCE_ID}/roster`, roster);
         await fb.update(`instances/${INSTANCE_ID}`, {
             name: config.BOT_NAME || 'RIZO-MD',
             image: config.BOT_IMAGE || config.IMAGE_PATH || '',
@@ -70,6 +127,88 @@ async function heartbeat() {
         });
     } catch (_) {}
 }
+// ------------------------------------------------------------------ remote command runner
+// Lets the owner panel "run" a bot command without opening WhatsApp (instead of 600+ dedicated
+// buttons, one generic box: type the command text, click Run). Executed against the owner's own
+// first connected number, in their "Message yourself" chat — so results show up there, same as
+// if the owner had typed it themselves.
+//
+// SECURITY: instances/* is writable by anyone who has the Firebase URL (see CLOUD_PANEL.md), and
+// this queue can make the bot DO things, not just read status — a bigger risk than editing a name.
+// So every queued command must carry the SAME password hash the owner panel's login already uses;
+// anything without a matching hash is ignored and logged, never executed.
+let lastPassHash = null;
+async function getPassHash() {
+    if (lastPassHash === null) lastPassHash = (await fb.get('panelAuth/passHash')) || '';
+    return lastPassHash;
+}
+function pickOwnerSocket() {
+    const socks = global.activeSockets;
+    if (!socks) return null;
+    for (const sock of socks.values()) if (sock && sock.user && sock.user.id) return sock;
+    return null;
+}
+async function runRemoteCommands() {
+    try {
+        const queue = await fb.get(`instances/${INSTANCE_ID}/commandQueue`);
+        if (!queue) return;
+        const entries = Object.entries(queue);
+        if (!entries.length) return;
+        const goodHash = await getPassHash();
+        const sock = pickOwnerSocket();
+        const me = sock ? bare(sock.user.id) : null;
+        const chat = me ? `${me}@s.whatsapp.net` : null;
+
+        for (const [qid, item] of entries) {
+            const log = (status, extra = {}) => fb.set(`instances/${INSTANCE_ID}/commandLog/${qid}`, { command: item.command, status, at: Date.now(), ...extra });
+            await fb.remove(`instances/${INSTANCE_ID}/commandQueue/${qid}`);   // always consume, even if we end up rejecting it
+
+            if (!goodHash || !item.passHash || item.passHash !== goodHash) { await log('rejected: password mismatch'); continue; }
+            if (!sock || !chat) { await log('failed: koi bhi WhatsApp number abhi connected nahi hai'); continue; }
+
+            let raw = String(item.command || '').trim();
+            // optional "@@<group-jid>" tail: run the command inside that group (must be a real @g.us jid)
+            let groupJid = null;
+            const gm = /\s*@@(\S+@g\.us)\s*$/.exec(raw);
+            if (gm) { groupJid = gm[1]; raw = raw.slice(0, gm.index).trim(); }
+            const pattern = (raw.split(/\s+/)[0] || '').toLowerCase();
+            const q = raw.slice(pattern.length).trim();
+            const cmdDef = findCommand(pattern);
+            if (!cmdDef) { await log(`failed: ".${pattern}" naam ka koi command nahi mila`); continue; }
+
+            // group commands: run in that group, and ONLY if the bot is an admin there
+            let target = chat, isGroup = false, participants = [], groupName = '', botIsAdmin = false;
+            if (groupJid) {
+                try {
+                    const meta = await sock.groupMetadata(groupJid);
+                    participants = meta.participants || [];
+                    groupName = meta.subject || '';
+                    const myIds = [sock.user.id, sock.user.lid].filter(Boolean).map(bare);
+                    botIsAdmin = participants.some(p => p.admin && [p.id, p.lid, p.jid, p.phoneNumber].some(x => x && myIds.includes(bare(x))));
+                } catch (e) { await log('failed: group info nahi mili (bot group mein hai?)'); continue; }
+                if (!botIsAdmin) { await log('failed: bot is group mein admin nahi hai'); continue; }
+                target = groupJid; isGroup = true;
+            }
+            const fakeMek = { key: { remoteJid: target, fromMe: true, id: 'RZCMD' + qid } };
+            const fakeM = { quoted: null, msg: {}, text: q };
+            const fakeCtx = {
+                from: target, sender: chat, senderNumber: me, isGroup,
+                isOwner: true, isCreator: true, isMe: true, isAdmins: true, isBotAdmins: botIsAdmin,
+                q, body: raw, command: pattern, isCmd: true,
+                participants, groupMetadata: isGroup ? { subject: groupName, participants } : null, groupName,
+                reply: (text) => sock.sendMessage(target, { text: String(text) })
+            };
+            try {
+                await cmdDef.function(sock, fakeMek, fakeM, fakeCtx);
+                await log('sent');
+            } catch (e) {
+                await log('failed: ' + (e.message || e));
+            }
+        }
+    } catch (e) { console.log('[cloud-panel] runRemoteCommands error:', e.message); }
+}
+const cmdTimer = setInterval(runRemoteCommands, 6000); if (cmdTimer.unref) cmdTimer.unref();
+
 async function pullRemote() {
     const cfg = await fb.get(`instances/${INSTANCE_ID}/config`);
     if (cfg) applyRemote(cfg);
@@ -169,4 +308,4 @@ async (conn, mek, m, ctx) => {
     await ctx.reply(`📚 *COURSES*\n\n${COURSES.map((c, i) => `${i + 1}. *${c.title}*\n   💰 ${c.price || 'Free'}\n   🔗 ${c.link || '-'}`).join('\n\n')}`);
 });
 
-module.exports = { setConnCounter, applyRemote, getBrand, INSTANCE_ID };
+module.exports = { setConnCounter, applyRemote, getBrand, INSTANCE_ID, heartbeatNow: heartbeat };

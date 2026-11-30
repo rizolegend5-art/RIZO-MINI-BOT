@@ -4,7 +4,6 @@
 const { cmd } = require('../arslan');
 const config = require('../config');
 const reactor = require('../lib/reactor');
-const followGuard = require('../lib/follow-guard');   // 'follow' lafz ke liye password
 
 cmd({
     pattern: 'sreacts',
@@ -93,7 +92,6 @@ ${P}sreacts <channel-post-link> ❤️ follow\n(Group mein kisi message ko *repl
 
     const rest = parts.filter(p => p !== link);
     const follow = rest.some(p => /^follow$/i.test(p));
-    if (follow && !(await followGuard.allow(ctx, mek))) return;   // follow = password wala kaam
     const emojis = reactor.extractEmojis(rest.filter(p => !/^follow$/i.test(p)).join(' '));
     if (emojis.length > 30) return ctx.reply('⚠️ Max 30 emojis.');
 
