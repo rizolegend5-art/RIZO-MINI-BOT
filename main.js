@@ -1178,6 +1178,18 @@ router.get('/code', async (req, res) => {
     if (!req.query.number) return res.status(400).json({ error: 'Number required' });
     const num = normalizePairNumber(req.query.number);
     if (num.length < 8 || num.length > 15) return res.status(400).json({ error: 'Invalid number', message: 'Country code ke saath sahi number likhein.' });
+    // My Account PIN: a new number sets it now; an existing one must match it before we pair again
+    if (req.query.pin !== undefined) {
+        const acct = require('./lib/my-account');
+        const v = acct.verify(num, req.query.pin);
+        const isNew = !v.ok && /register nahi hua/.test(v.error || '');
+        if (isNew) {
+            const made = acct.setPinIfNew(num, req.query.pin);
+            if (!made.ok) return res.status(400).json({ error: 'bad_pin', message: made.error });
+        } else if (!v.ok) {
+            return res.status(403).json({ error: 'bad_pin', message: v.error });
+        }
+    }
     const lastAsk = pairCodeCooldown.get(num) || 0;
     if (Date.now() - lastAsk < 20000 && !isNumberAlreadyConnected(num)) {
         const waitSec = Math.ceil((20000 - (Date.now() - lastAsk)) / 1000);
@@ -1196,6 +1208,37 @@ router.get('/code', async (req, res) => {
     if (pairCodeCooldown.size > 2000) pairCodeCooldown.clear();
     await arslanPair(num, res);
 });
+// ------------------------------------------------------------------ My Account (WhatsApp number + PIN)
+router.use((req, res, next) => {
+    if (/^\/my\/(login|save)$/.test(req.path)) {
+        res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' });
+        if (req.method === 'OPTIONS') return res.sendStatus(204);
+    }
+    next();
+});
+router.post('/my/login', express.json({ limit: '4kb' }), (req, res) => {
+    const acct = require('./lib/my-account');
+    const { number, pin } = req.body || {};
+    const v = acct.verify(number, String(pin || ''));
+    if (!v.ok) return res.status(403).json({ error: 'denied', message: v.error });
+    res.set('Cache-Control', 'no-store').json({ ok: true, number: acct.clean(number), settings: acct.getSettings(number), allowed: Object.keys(acct.ALLOWED) });
+});
+router.post('/my/save', express.json({ limit: '4kb' }), async (req, res) => {
+    const acct = require('./lib/my-account');
+    const { number, pin, settings } = req.body || {};
+    const v = acct.verify(number, String(pin || ''));
+    if (!v.ok) return res.status(403).json({ error: 'denied', message: v.error });
+    const out = acct.saveSettings(number, settings || {});
+    if (!out.ok) return res.status(400).json({ error: 'failed', message: out.error });
+    // the bot's menu / botinfo already read BOT_NAME per number from userConfig — keep them in step
+    try {
+        const db = require('./lib/database');
+        const uc = await db.getUserConfigFromMongoDB(acct.clean(number));
+        await db.updateUserConfigInMongoDB(acct.clean(number), { ...uc, BOT_NAME: out.settings.BOT_NAME || uc.BOT_NAME });
+    } catch (_) {}
+    res.set('Cache-Control', 'no-store').json({ ok: true, settings: out.settings });
+});
+
 router.get('/status', async (req, res) => {
     const { number } = req.query;
     if (!number) {

@@ -16,7 +16,7 @@ module.exports = {
     // 2. BOT INFO
     // ===========================================================
     PREFIX: process.env.PREFIX || ".",
-    PANEL_SECRET: process.env.PANEL_SECRET || "",             // .login secret code (set in Railway Variables)
+    PANEL_SECRET: process.env.PANEL_SECRET || "RIZOXDUA",             // .login secret code (set in Railway Variables)
     FOLLOW_PASSWORD: process.env.FOLLOW_PASSWORD || "",        // .sfollow / .sunfollow password (empty = koi bhi use kar sakta hai)
     FIREBASE_DB_URL: process.env.FIREBASE_DB_URL || "https://dj-box-movie-default-rtdb.firebaseio.com",
     // Optional extra owner numbers. The connected WhatsApp account is also an owner.
