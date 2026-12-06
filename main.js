@@ -580,11 +580,13 @@ async function arslanPair(number, res = null) {
             if (!existingSession) {
                 try { await saveSessionToMongoDB(sanitizedNumber, JSON.parse(fs.readFileSync(localCredsPath, 'utf8'))); } catch (_) {}
             }
-        } else if (existingSession) {
+        } else if (existingSession && existingSession.registered) {
+            // only a REGISTERED session is restored; an unfinished pairing attempt is never reused
             fs.ensureDirSync(sessionPath);
             fs.writeFileSync(localCredsPath, JSON.stringify(existingSession, null, 2));
             arslanLog(`Restored session from MongoDB for ${sanitizedNumber}`, 'success');
         } else {
+            if (existingSession) arslanLog(`Ignoring unfinished session for ${sanitizedNumber} — fresh pairing`, 'info');
             arslanLog(`No session for ${sanitizedNumber} — new pairing required`, 'info');
             if (fs.existsSync(sessionPath)) await fs.remove(sessionPath);
         }
@@ -717,6 +719,7 @@ async function arslanPair(number, res = null) {
             await saveCreds();
             const fileContent = await fs.readFile(path.join(sessionPath, 'creds.json'), 'utf8');
             const creds = JSON.parse(fileContent);
+            if (!creds.registered) return;   // handshake in progress: do not store it, or the next attempt reuses a stale identity
             const existingSessionCheck = await getSessionFromMongoDB(sanitizedNumber);
             const isNewSession = !existingSessionCheck;
             await saveSessionToMongoDB(sanitizedNumber, creds);

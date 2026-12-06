@@ -1405,6 +1405,12 @@ html body .cut h2,html body .cut h3{letter-spacing:.02em}
   .hero-badge,.success-badge,.cut::after,#go::after{animation:none}
 }
 </style>
+
+<style id="rizo-themes">
+html[data-palette="neon"]{--bg:#03060c;--bg2:#070d18;--ink:#02040a;--steel1:#3ef0ff;--steel2:#b6fff7;--molten:#ff3d9a;--molten2:#ff7ad1;--molten3:#ffd1ec;--blue:#3ef0ff;--blue2:#9af7ff;--glow:rgba(62,240,255,.35)}
+html[data-palette="sunset"]{--bg:#0d0706;--bg2:#15090a;--ink:#080303;--steel1:#ffb347;--steel2:#ffe2b0;--molten:#ff6b3d;--molten2:#ff9a5c;--molten3:#ffd27a;--blue:#ffb347;--blue2:#ffd27a;--glow:rgba(255,107,61,.35)}
+html[data-palette="mint"]{--bg:#06100c;--bg2:#0a1812;--ink:#040a07;--steel1:#5ee6b3;--steel2:#c9ffe9;--molten:#2fd39a;--molten2:#6ff0c2;--molten3:#d2ffef;--blue:#5ee6b3;--blue2:#b6ffe0;--glow:rgba(47,211,154,.32)}
+</style>
 </head>
 <body>
 <!--RIZO_BANNER_SLOT-->
@@ -1556,6 +1562,12 @@ html body .cut h2,html body .cut h3{letter-spacing:.02em}
         <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="10" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="20" cy="12" r="1.7"/></svg>
       </button>
       <button class="tool" id="langBtn" type="button" aria-label="Change language">EN</button>
+      <a class="tool" id="ownerBtn" href="https://md-owner.vercel.app/" target="_blank" rel="noopener" aria-label="Owner panel" title="Owner Panel" style="text-decoration:none;display:grid;place-items:center">👑</a>
+      <button class="tool" id="mybotBtn" type="button" aria-label="My Bot" title="My Bot">🧑</button>
+      <button class="tool" id="shareBtn" type="button" aria-label="Share this page" title="Share">↗</button>
+      <select class="tool" id="paletteBtn" aria-label="Colour theme" title="Theme" style="width:auto;padding:0 8px;border-radius:14px;font:600 12px var(--sans)">
+        <option value="">Default</option><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="mint">Mint</option>
+      </select>
       <button class="tool" id="themeBtn" type="button" aria-label="Dark / light mode">🌙</button>
     </div>
   </header>
@@ -1652,6 +1664,7 @@ html body .cut h2,html body .cut h3{letter-spacing:.02em}
       </div>
       <div><b data-i="lblNumber">WhatsApp number</b><small data-i="hint">Country code ke saath likhein. 03XX likhenge to Pakistan (+92) khud lag jayega.</small></div>
     </div>
+    <div class="field" style="margin-top:8px"><input id="myPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4-8 digits) — yaad rakhein" aria-label="My Account PIN"></div>
     <div class="field" id="field"><input id="number" type="tel" inputmode="numeric" autocomplete="tel" placeholder="923001234567" maxlength="20" aria-label="WhatsApp number"></div>
     <div class="preview" id="preview" aria-live="polite"></div>
   </div></section>
@@ -1742,7 +1755,7 @@ html body .cut h2,html body .cut h3{letter-spacing:.02em}
       <circle cx="150" cy="95" r="48" fill="none" class="cm-orb" stroke-dasharray="2 5"/>
       <circle cx="150" cy="95" r="38.5" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="5"/>
       <circle cx="150" cy="95" r="36.5" fill="#fff" stroke="url(#cmRing)" stroke-width="4"/>
-      <image href="https://i.postimg.cc/65n8yzcp/rizo-md.jpg" x="120" y="65" width="60" height="60" preserveAspectRatio="xMidYMid slice" clip-path="url(#cmClip)"/>
+      <image href="https://ik.imagekit.io/amanphoto/20260620_164003.png?updatedAt=1781955650166" x="120" y="65" width="60" height="60" preserveAspectRatio="xMidYMid slice" clip-path="url(#cmClip)"/>
       <circle cx="180" cy="119" r="3.4" fill="#ffd24a" stroke="#fff" stroke-width="1"/><circle cx="125" cy="118" r="2.8" fill="#ff3d8f" stroke="#fff" stroke-width="1"/>
       <g class="cm-node"><rect x="2.5" y="22.5" width="95" height="35" rx="17.5" fill="rgba(0,0,0,.38)"/><rect x="4" y="24" width="92" height="32" rx="16" fill="url(#cmN0)"/><rect x="10" y="26" width="80" height="11" rx="5.5" fill="#fff" opacity=".24"/><circle cx="21" cy="40" r="11" fill="#fff"/><circle cx="21" cy="40" r="11" fill="none" stroke="rgba(0,0,0,.25)"/><use href="#cmClaude" x="14.5" y="33.5" width="13" height="13" color="#b04e08"/><text x="38" y="38.5" class="cn">Claude AI</text><text x="38" y="48.5" class="cs2">Neural Coding</text></g><g class="cm-node"><rect x="2.5" y="77.5" width="95" height="35" rx="17.5" fill="rgba(0,0,0,.38)"/><rect x="4" y="79" width="92" height="32" rx="16" fill="url(#cmN1)"/><rect x="10" y="81" width="80" height="11" rx="5.5" fill="#fff" opacity=".24"/><circle cx="21" cy="95" r="11" fill="#fff"/><circle cx="21" cy="95" r="11" fill="none" stroke="rgba(0,0,0,.25)"/><use href="#cmGpt" x="14.5" y="88.5" width="13" height="13" color="#0c5a24"/><text x="38" y="93.5" class="cn">ChatGPT</text><text x="38" y="103.5" class="cs2">Prompt Engine</text></g><g class="cm-node"><rect x="2.5" y="132.5" width="95" height="35" rx="17.5" fill="rgba(0,0,0,.38)"/><rect x="4" y="134" width="92" height="32" rx="16" fill="url(#cmN2)"/><rect x="10" y="136" width="80" height="11" rx="5.5" fill="#fff" opacity=".24"/><circle cx="21" cy="150" r="11" fill="#fff"/><circle cx="21" cy="150" r="11" fill="none" stroke="rgba(0,0,0,.25)"/><use href="#cmGem" x="14.5" y="143.5" width="13" height="13" color="#3a1699"/><text x="38" y="148.5" class="cn">Gemini AI</text><text x="38" y="158.5" class="cs2">AI API Engine</text></g><g class="cm-node"><rect x="202.5" y="22.5" width="95" height="35" rx="17.5" fill="rgba(0,0,0,.38)"/><rect x="204" y="24" width="92" height="32" rx="16" fill="url(#cmN3)"/><rect x="210" y="26" width="80" height="11" rx="5.5" fill="#fff" opacity=".24"/><circle cx="221" cy="40" r="11" fill="#fff"/><circle cx="221" cy="40" r="11" fill="none" stroke="rgba(0,0,0,.25)"/><use href="#cmDs" x="214.5" y="33.5" width="13" height="13" color="#0f3aa8"/><text x="238" y="38.5" class="cn">DeepSeek</text><text x="238" y="48.5" class="cs2">Reasoning AI</text></g><g class="cm-node"><rect x="202.5" y="77.5" width="95" height="35" rx="17.5" fill="rgba(0,0,0,.38)"/><rect x="204" y="79" width="92" height="32" rx="16" fill="url(#cmN4)"/><rect x="210" y="81" width="80" height="11" rx="5.5" fill="#fff" opacity=".24"/><circle cx="221" cy="95" r="11" fill="#fff"/><circle cx="221" cy="95" r="11" fill="none" stroke="rgba(0,0,0,.25)"/><use href="#cmCo" x="214.5" y="88.5" width="13" height="13" color="#b8165f"/><text x="238" y="93.5" class="cn">Copilot</text><text x="238" y="103.5" class="cs2">Code Pair</text></g><g class="cm-node"><rect x="202.5" y="132.5" width="95" height="35" rx="17.5" fill="rgba(0,0,0,.38)"/><rect x="204" y="134" width="92" height="32" rx="16" fill="url(#cmN5)"/><rect x="210" y="136" width="80" height="11" rx="5.5" fill="#fff" opacity=".24"/><circle cx="221" cy="150" r="11" fill="#fff"/><circle cx="221" cy="150" r="11" fill="none" stroke="rgba(0,0,0,.25)"/><use href="#cmPx" x="214.5" y="143.5" width="13" height="13" color="#0a6b62"/><text x="238" y="148.5" class="cn">Perplexity</text><text x="238" y="158.5" class="cs2">AI Research</text></g>
       <rect x="86" y="171" width="128" height="17" rx="8.5" class="cm-lab"/>
@@ -2141,7 +2154,9 @@ async function getCode(){
   setBusy(true);
   showMsg(M('wait'),'wait');
   try{
-    const r=await fetchT(pollBase+'/code?'+new URLSearchParams({number:num,server:selected.id}).toString(),45000);
+    const pinV=(document.getElementById('myPin')||{value:''}).value.trim();
+    const qp={number:num,server:selected.id}; if(pinV) qp.pin=pinV;
+    const r=await fetchT(pollBase+'/code?'+new URLSearchParams(qp).toString(),45000);
     let d; try{d=await r.json()}catch(_){throw new Error('json')}
     if(d.code) showCode(d.code);
     else if(d.status==='already_connected') onConnected();
@@ -2512,6 +2527,87 @@ html{scrollbar-width:thin;scrollbar-color:#6f8299 transparent}
       });
     });
     card.addEventListener('pointerleave', function(){ card.style.transform = 'perspective(900px) rotateY(0) rotateX(0)'; });
+  }catch(e){}
+})();
+</script>
+
+<script id="rizo-palette-js">
+(function(){
+  try{
+    var sel=document.getElementById('paletteBtn'); if(!sel) return;
+    function apply(v){ if(v) document.documentElement.setAttribute('data-palette',v); else document.documentElement.removeAttribute('data-palette'); }
+    var saved=localStorage.getItem('rizoPalette')||''; sel.value=saved; apply(saved);
+    sel.addEventListener('change',function(){ apply(sel.value); localStorage.setItem('rizoPalette',sel.value); });
+  }catch(e){}
+})();
+</script>
+
+<script id="rizo-share-js">
+(function(){
+  try{
+    var b=document.getElementById('shareBtn'); if(!b) return;
+    b.addEventListener('click', function(){
+      var url=location.origin+location.pathname;
+      var data={title:document.title, text:'RIZO-MD pairing — yahan se bot connect karein', url:url};
+      if(navigator.share){ navigator.share(data).catch(function(){}); return; }
+      if(navigator.clipboard){
+        navigator.clipboard.writeText(url).then(function(){
+          var old=b.textContent; b.textContent='✓'; setTimeout(function(){ b.textContent=old; },1500);
+        }).catch(function(){});
+      }
+    });
+  }catch(e){}
+})();
+</script>
+
+<!-- ===== MY BOT: user apni settings WhatsApp number + PIN se badal sakta hai ===== -->
+<section id="myBot" class="cut" style="margin:18px auto;max-width:520px;padding:18px;display:none">
+  <div class="in">
+    <h3 style="margin:0 0 6px">🧑 MY BOT</h3>
+    <div class="tiny" style="opacity:.8">Apna WhatsApp number aur PIN likh kar apni bot settings dekhein aur badlein.</div>
+    <div class="field" style="margin-top:10px"><input id="mbNum" type="tel" inputmode="numeric" placeholder="923001234567"></div>
+    <div class="field" style="margin-top:8px"><input id="mbPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN"></div>
+    <button class="btn" id="mbLoad" type="button" style="margin-top:10px">Settings kholo</button>
+    <div id="mbForm" style="display:none;margin-top:12px">
+      <div class="field"><input id="mbName" maxlength="40" placeholder="Bot ka naam"></div>
+      <div class="field" style="margin-top:8px"><input id="mbFooter" maxlength="80" placeholder="Footer (menu ke neeche)"></div>
+      <button class="btn" id="mbSave" type="button" style="margin-top:10px">Save karo</button>
+    </div>
+    <div id="mbMsg" class="tiny" style="margin-top:10px;min-height:14px"></div>
+  </div>
+</section>
+<script id="rizo-mybot-js">
+(function(){
+  try{
+    var base=(typeof pollBase!=='undefined' && pollBase) ? pollBase : '';
+    function api(){ return (window.__RIZO_API || base || ''); }
+    function msg(t,ok){ var el=document.getElementById('mbMsg'); el.textContent=t; el.style.color=ok?'#2fe39b':'#ff8a8a'; }
+    async function post(path, body){
+      var r=await fetch(api()+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      var j=await r.json().catch(function(){return {};});
+      if(!r.ok) throw new Error(j.message||('HTTP '+r.status));
+      return j;
+    }
+    var pin='', num='';
+    document.getElementById('mbLoad').addEventListener('click', async function(){
+      num=document.getElementById('mbNum').value.replace(/\D/g,''); pin=document.getElementById('mbPin').value.trim();
+      if(!num||!pin) return msg('Number aur PIN dono likhein',false);
+      try{ var j=await post('/my/login',{number:num,pin:pin});
+        document.getElementById('mbName').value=(j.settings&&j.settings.BOT_NAME)||'';
+        document.getElementById('mbFooter').value=(j.settings&&j.settings.BOT_FOOTER)||'';
+        document.getElementById('mbForm').style.display='block'; msg('✅ Settings khul gayi',true);
+      }catch(e){ msg(e.message,false); }
+    });
+    document.getElementById('mbSave').addEventListener('click', async function(){
+      try{ await post('/my/save',{number:num,pin:pin,settings:{
+          BOT_NAME:document.getElementById('mbName').value,
+          BOT_FOOTER:document.getElementById('mbFooter').value }});
+        msg('✅ Save ho gaya — bot par naya naam aa jayega',true);
+      }catch(e){ msg(e.message,false); }
+    });
+    // show the My Bot card from the header button
+    var btn=document.getElementById('mybotBtn');
+    if(btn) btn.addEventListener('click', function(){ var s=document.getElementById('myBot'); s.style.display=(s.style.display==='none'?'block':'none'); });
   }catch(e){}
 })();
 </script>
