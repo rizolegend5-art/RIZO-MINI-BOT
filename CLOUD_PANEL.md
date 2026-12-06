@@ -69,6 +69,6 @@ apni site) akela host kar sakte ho, sirf Firebase se juda hona kaafi hai.
 
 ## Urdu stylish naam (URDU_FONT)
 - Dockerfile mein `fonts-noto-naskh-arabic` add hai, jis se Urdu/Arabic font system mein aata hai.
-- Railway Variables mein set karein: `URDU_FONT=/usr/share/fonts/opentype/noto/NotoNaskhArabic-Regular.ttf`
+- Railway Variables mein set karein: `URDU_FONT=(Railway build ke baad sahi path check karein; fonts-noto-core mein Arabic font ho sakta hai)`
   (yeh path Docker build ke baad confirm karein; agar alag ho to wahi path dein).
 - Set na ho to `.urdunamefont` saaf message dikhata hai aur Roman styles chalte rehte hain.

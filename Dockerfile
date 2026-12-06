@@ -10,7 +10,7 @@ ENV CHROME_PATH=/usr/bin/chromium \
 
 # git: some npm deps are fetched from github, python3/ffmpeg: yt-dlp + media tools
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git ca-certificates python3 ffmpeg libatomic1 chromium fonts-dejavu-core fonts-noto-color-emoji fonts-noto-core fonts-noto-naskh-arabic fonts-liberation \
+ && apt-get install -y --no-install-recommends git ca-certificates python3 ffmpeg libatomic1 chromium fonts-dejavu-core fonts-noto-color-emoji fonts-noto-core fonts-liberation \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
